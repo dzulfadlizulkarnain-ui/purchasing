@@ -62,7 +62,7 @@ async function mock(b) {
     if (ok && !ok(p)) throw new Error(refusal);
     Object.assign(p, { status: to, [to + "_by"]: user, [to + "_at"]: now(), updated_at: now() }); return { item: p }; };
   const learn = lines => lines.forEach(l => { if (l.code && !demo.catalog.some(c => c.code === l.code)) demo.catalog.push({ code: l.code, name: l.name, category: "", unit: "", price: "", price_date: "", frequent: false }); });
-  const mine = () => C.isPurchaser(demo.user, demo.settings.purchasers) ? demo.sites.map(s => s.code) : (demo.homes[demo.user] || []); // as mySites() in Code.gs
+  const mine = () => demo.homes[demo.user] || []; // as mySites() in Code.gs: everyone, the purchaser too, orders for their Home Site only
   const mayOrder = site => { if (!mine().includes(site)) throw new Error(`You can only order for your own site (${mine().join(", ") || "none set"}). Ask ops to change your Home Site in Smart GMV.`); };
   const meta = o => { // as meta() in Code.gs: compact rows and a version for a phone that asks, nothing when it holds that version already
     const base = { sites: demo.sites, categories: C.CATEGORIES, purchaser: C.isPurchaser(demo.user, demo.settings.purchasers), purchasers: demo.settings.purchasers, company: "KitchenBASE (demo)", statuses: C.PO_STATUS, urban_sheet: "", my_sites: mine() };
@@ -117,6 +117,7 @@ async function mock(b) {
         demo.pos.push(p); learn(lines); return { item: p }; }
       case "po_update": { const p = po(b.id), lines = C.enrich(C.cleanLines(b.lines), C.indexCatalog(demo.catalog));
         if (p.status !== "submitted") throw new Error("This order has been placed with Popular already. Ask the purchaser to change it.");
+        if (p.by !== user && !mine().includes(p.site)) throw new Error(`Only ${p.site}'s shift leads and supervisors can change it.`);
         Object.assign(p, { lines, lines_text: C.linesText(lines), items: String(lines.length), note: String(b.note || "").trim(), updated_at: now() }); learn(lines); return { item: p }; }
       case "po_cancel": return move(b.id, "cancelled", ["submitted"], p => p.by === user || C.isPurchaser(user, demo.settings.purchasers), "Only whoever sent it, or the purchaser, can cancel it.");
       case "po_order": { buyer(); if (!(b.ids || []).length) throw new Error("Tick the orders that went into the Popular order.");
@@ -165,7 +166,7 @@ async function demoSeed() {
   return {
     C, user: "", names: ["Demo Purchaser", "Demo Supervisor", "Demo Shift Lead"], sites,
     settings: { purchasers: "Demo Purchaser" },
-    homes: { "Demo Supervisor": ["S12", "S1"], "Demo Shift Lead": ["S3"] }, // Smart GMV's Home Site; the purchaser orders for every site
+    homes: { "Demo Purchaser": ["S3"], "Demo Supervisor": ["S12", "S1"], "Demo Shift Lead": ["S3"] }, // Smart GMV's Home Site
     catalog: C.SEED_CATALOG.map(([code, name, category, unit, price, price_date]) => { const x = DEMO_POP[code] || {};
       return { code, name, category, unit, price, price_date, frequent: !!price, model: x.model || "", pid: x.pid || "", popular_id: x.pid || "" }; }), // priced = on a Popular invoice, as the live sheet's source
     tabs: [{ tab: C.tabNameFor(month), values, formulas }, { tab: C.tabNameFor(prev), values: old, formulas }],
