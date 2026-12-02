@@ -172,7 +172,7 @@ function orderHome() {
   // Urban Plus: this month's cleaning supplies, one column per site in the Urban Plus sheet
   const u = App.home.urban || {}, r = u.round, mine = (u.sites || []).find(s => s.code === site);
   const card = el("div", { class: "card supplier" }, el("div", { class: "sup-head" }, el("h2", {}, "Urban Plus"), el("span", { class: "muted small" }, "Cleaning supplies, monthly")));
-  if (!r) card.append(el("p", { class: "muted" }, "No Urban Plus order is open. The purchaser opens one at the start of each month."));
+  if (!r) card.append(el("p", { class: "muted" }, "No Urban Plus order is open. The next month's order opens by itself on the 20th."));
   else if (!mine) card.append(el("p", { class: "muted" }, `${site} has no column in the ${r.label} Urban Plus tab. Ask the purchaser to add one.`));
   else {
     const open = r.status === "open";
@@ -213,7 +213,7 @@ function buyHome() {
       if (!sure(ev.target, `Tap again: lock ${r.label} for every site`)) return;
       busyBtn(ev.target, "Saving…", async () => { await api("up_sent"); toast(`${r.label} marked as sent to Urban Plus.`); await loadHome(); }); } }, "Mark as sent to Urban Plus"));
     else card.append(el("p", { class: "muted small" }, `Sent by ${r.sent_by} · ${fmtWhen(r.sent_at)}.`));
-  } else card.append(el("p", { class: "muted" }, "No month is open in the app yet."));
+  } else card.append(el("p", { class: "muted" }, "No month is open in the app yet. From the 20th, next month's order opens by itself each morning at 8 am once the last one is sent; or open it now."));
   if (!r || r.status !== "open") {
     const next = r ? [monthAfter(r.round), thisMonth()].sort().pop() : thisMonth();
     card.append(el("button", { class: "btn " + (r ? "ghost" : "primary"), type: "button", onclick: ev => {
