@@ -39,9 +39,12 @@ const remember = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); }
 const siteName = code => { const s = (App.meta ? App.meta.sites : []).find(s => s.code === code); return s ? s.name : ""; };
 const siteLabel = code => `${code} ${siteName(code)}`.trim();
 /* Who orders for which site: a shift lead or supervisor for their Home Site in Smart GMV (my_sites, from the server, which checks it
- * again on every order). The purchaser too orders only for their own Home Site (Dzul, 2 Dec). An older server sends no my_sites: every site. */
+ * again on every order). The purchasers and Settings > all_sites order for every site. An older server sends no my_sites: every site. */
 const allowed = () => { const m = App.meta && App.meta.my_sites, all = App.meta ? App.meta.sites.map(s => s.code) : []; return Array.isArray(m) ? m.filter(c => all.includes(c)) : all; };
-const mySite = () => { const ok = allowed(), s = localStorage.getItem("pu.site") || ""; return ok.includes(s) ? s : ok.length === 1 ? ok[0] : ""; };
+const mySite = () => { // the site picked last on this phone; else the only one; else, for someone who orders for every site, their own base (first Home Site)
+  const ok = allowed(), s = localStorage.getItem("pu.site") || "", base = ((App.meta && App.meta.home_sites) || []).find(c => ok.includes(c));
+  return ok.includes(s) ? s : ok.length === 1 ? ok[0] : ok.length > 1 && base && ok.length === ((App.meta && App.meta.sites) || []).length ? base : "";
+};
 const status = s => (App.meta.statuses || {})[s] || s;
 const BADGE = { submitted: "soon", ordered: "draft", sent: "draft", received: "done", cancelled: "" };
 let IDX = null, IDX_OF = null; // the catalog by order code, rebuilt when a new catalog arrives
@@ -164,7 +167,7 @@ function orderHome() {
     return out;
   }
   if (ok.length === 1) out.push(el("div", { class: "field site-field" }, el("span", { class: "label" }, "Ordering for"), el("div", { class: "site-fixed" }, siteLabel(ok[0]))));
-  else out.push(el("label", { class: "field site-field" }, el("span", { class: "label" }, "Ordering for"),
+  else out.push(el("label", { class: "field site-field" }, el("span", { class: "label" }, ok.length === App.meta.sites.length ? "Ordering for (you can order for any site)" : "Ordering for"),
     el("select", { id: "site-pick", onchange: e => { localStorage.setItem("pu.site", e.target.value); renderHome(); } },
       site ? null : el("option", { value: "" }, "Pick the site"), ok.map(c => el("option", { value: c, selected: c === site }, siteLabel(c))))));
   if (!site) { out.push(el("p", { class: "empty" }, "Pick the site to order for. The phone remembers it.")); return out; }
@@ -444,7 +447,7 @@ function renderView() {
   const acts = el("div", { class: "actions" });
   const act = (label, cls, fn, ask) => acts.append(el("button", { class: "btn " + cls, type: "button", onclick: ev => { if (ask && !sure(ev.target, ask)) return; busyBtn(ev.target, "Saving…", fn); } }, label));
   const move = (action, msg) => async () => { const a = await api(action, { id: p.id }); App.view = a.item; toast(msg); await refreshHome(); renderView(); };
-  // the site's own shift leads and supervisors change an order; the purchaser looks, asks the site if something needs changing, and can cancel it
+  // whoever orders for that site changes an order (its shift leads and supervisors, the purchasers, all_sites); the purchaser can cancel it
   if (p.status === "submitted" && (p.by === me || allowed().includes(p.site))) act("Change the order", "ghost", async () => openPO(p));
   if (p.status === "submitted" && (p.by === me || buyer)) act("Cancel the order", "danger", move("po_cancel", "Cancelled."), "Tap again to cancel it");
   if (p.status === "ordered" && buyer) act("Packed and sent to the site", "primary", move("po_sent", "Marked as sent to the site."), `Tap again: sent to ${p.site}`);

@@ -62,10 +62,10 @@ async function mock(b) {
     if (ok && !ok(p)) throw new Error(refusal);
     Object.assign(p, { status: to, [to + "_by"]: user, [to + "_at"]: now(), updated_at: now() }); return { item: p }; };
   const learn = lines => lines.forEach(l => { if (l.code && !demo.catalog.some(c => c.code === l.code)) demo.catalog.push({ code: l.code, name: l.name, category: "", unit: "", price: "", price_date: "", frequent: false }); });
-  const mine = () => demo.homes[demo.user] || []; // as mySites() in Code.gs: everyone, the purchaser too, orders for their Home Site only
+  const mine = () => C.isPurchaser(demo.user, demo.settings.purchasers) ? demo.sites.map(s => s.code) : (demo.homes[demo.user] || []); // as mySites() in Code.gs
   const mayOrder = site => { if (!mine().includes(site)) throw new Error(`You can only order for your own site (${mine().join(", ") || "none set"}). Ask ops to change your Home Site in Smart GMV.`); };
   const meta = o => { // as meta() in Code.gs: compact rows and a version for a phone that asks, nothing when it holds that version already
-    const base = { sites: demo.sites, categories: C.CATEGORIES, purchaser: C.isPurchaser(demo.user, demo.settings.purchasers), purchasers: demo.settings.purchasers, company: "KitchenBASE (demo)", statuses: C.PO_STATUS, urban_sheet: "", my_sites: mine() };
+    const base = { sites: demo.sites, categories: C.CATEGORIES, purchaser: C.isPurchaser(demo.user, demo.settings.purchasers), purchasers: demo.settings.purchasers, company: "KitchenBASE (demo)", statuses: C.PO_STATUS, urban_sheet: "", my_sites: mine(), home_sites: demo.homes[demo.user] || [] };
     if (!o || !o.compact) return Object.assign(base, { catalog: demo.catalog });
     const rows = C.packCatalog(demo.catalog), json = JSON.stringify(rows); let h = 0; for (let i = 0; i < json.length; i++) h = (h * 31 + json.charCodeAt(i)) | 0;
     const v = "demo" + (h >>> 0).toString(36);
@@ -166,7 +166,7 @@ async function demoSeed() {
   return {
     C, user: "", names: ["Demo Purchaser", "Demo Supervisor", "Demo Shift Lead"], sites,
     settings: { purchasers: "Demo Purchaser" },
-    homes: { "Demo Purchaser": ["S3"], "Demo Supervisor": ["S12", "S1"], "Demo Shift Lead": ["S3"] }, // Smart GMV's Home Site
+    homes: { "Demo Purchaser": ["S1"], "Demo Supervisor": ["S12", "S1"], "Demo Shift Lead": ["S3"] }, // Smart GMV's Home Site
     catalog: C.SEED_CATALOG.map(([code, name, category, unit, price, price_date]) => { const x = DEMO_POP[code] || {};
       return { code, name, category, unit, price, price_date, frequent: !!price, model: x.model || "", pid: x.pid || "", popular_id: x.pid || "" }; }), // priced = on a Popular invoice, as the live sheet's source
     tabs: [{ tab: C.tabNameFor(month), values, formulas }, { tab: C.tabNameFor(prev), values: old, formulas }],
